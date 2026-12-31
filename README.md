@@ -57,6 +57,16 @@ git clone --depth 1 https://github.com/slim-bean/loki-shell.git ~/.loki-shell
 The first thing the script is going to do is create the `~/.loki-shell` directory where all files will be kept (including Loki data).
 
 Next it will download binaries for Logcli and Loki, and check for (or download) jq.
+The optional jq fallback is pinned to **1.8.2** and checked against embedded SHA256
+values before it is executed or installed. Cached fallback binaries must match
+these checksums too. Downloads use a private temporary directory and preserve the
+previous binary on failure. Verification requires `sha256sum` (Linux/coreutils)
+or `shasum` (macOS). A jq elsewhere on PATH is managed by your package manager;
+this installer does not upgrade or verify system jq. Keep that installation current.
+
+This hardening applies to jq only: Loki/logcli remain at 2.6.1 and their legacy
+download path is not checksum-hardened. Upgrading Loki requires coordinated
+configuration migration, not just replacing its version pin.
 
 Then you will get the first question:
 
@@ -212,6 +222,7 @@ The test suite uses [bats-core](https://github.com/bats-core/bats-core) with a m
 ```bash
 brew install bats-core   # or your package manager
 bats test/
+python3 -m unittest discover -s test -p 'test_jq_fallback.py'
 ```
 
 ## Uninstalling

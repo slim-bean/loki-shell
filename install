@@ -237,44 +237,10 @@ if ! command -v curl > /dev/null; then
     exit 1
 fi
 
-# check for jq (used to safely construct JSON payloads for Loki's push API)
-if command -v jq > /dev/null; then
-    echo "jq found at $(command -v jq)"
-elif [ -x "$prefix"/bin/jq ]; then
-    echo "jq found at $prefix/bin/jq"
-else
-    echo "jq is required but not found on the path."
-    echo "Install it with your package manager (e.g. 'brew install jq' or 'apt install jq')"
-    echo "or this script can download it for you."
-    ask "Download jq?"
-    download_jq=$?
-    if [ $download_jq -eq 1 ]; then
-      jq_version="1.7.1"
-      jq_url=""
-      case "$archi" in
-        Darwin\ arm64)   jq_url="https://github.com/jqlang/jq/releases/download/jq-${jq_version}/jq-macos-arm64" ;;
-        Darwin\ *64)     jq_url="https://github.com/jqlang/jq/releases/download/jq-${jq_version}/jq-macos-amd64" ;;
-        Linux\ aarch64*) jq_url="https://github.com/jqlang/jq/releases/download/jq-${jq_version}/jq-linux-arm64" ;;
-        Linux\ armv7*)   jq_url="https://github.com/jqlang/jq/releases/download/jq-${jq_version}/jq-linux-armhf" ;;
-        Linux\ *64)      jq_url="https://github.com/jqlang/jq/releases/download/jq-${jq_version}/jq-linux-amd64" ;;
-      esac
-      if [ -n "$jq_url" ]; then
-        echo "Downloading jq..."
-        curl -fLo "$prefix/bin/jq" "$jq_url" && chmod +x "$prefix/bin/jq"
-        if [ $? -ne 0 ]; then
-          echo "Failed to download jq. Please install it manually."
-          exit 1
-        fi
-        echo "jq installed to $prefix/bin/jq"
-      else
-        echo "No pre-built jq binary available for $archi. Please install jq manually."
-        exit 1
-      fi
-    else
-      echo "jq is required. Please install it and re-run this script."
-      exit 1
-    fi
-fi
+# jq fallback is independent of the Loki/logcli version. Fail before proceeding
+# to any other installer activity when verification or download fails.
+source "$loki_shell_base/scripts/jq-fallback.sh" || exit 1
+jq_ensure "$prefix" "$archi" || exit 1
 
 # Try to download binary executables
 binary_available=1
